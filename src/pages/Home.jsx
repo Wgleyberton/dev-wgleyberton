@@ -46,7 +46,7 @@ const education = [
   {
     degree: 'Devops',
     institution: 'Anhanguera Educacional',
-    period: 'Cursando',
+    period: '2025 - 2026',
     type: 'Pós-Graduação',
     icon: <PosGradIcon />,
   },
