@@ -2,12 +2,15 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import FinanceProvider from '../finance/FinanceProvider';
+import MonthPicker from '../components/MonthPicker';
 import {
-  CloseIcon, DashboardIcon, ExpenseIcon, HomeIcon, IncomeIcon, InvestmentIcon, LogoMark, LogoutIcon, MenuIcon, UserIcon,
+  CloseIcon, DashboardIcon, ExpenseIcon, HomeIcon, IncomeIcon, InvestmentIcon, LayersIcon, LogoMark, LogoutIcon, MenuIcon,
+  UserIcon,
 } from './icons';
 
 const navItems = [
-  { to: '/app', label: 'Visão geral', icon: <DashboardIcon />, end: true },
+  { to: '/app', label: 'Visão mensal', icon: <DashboardIcon />, end: true },
+  { to: '/app/consolidado', label: 'Visão consolidada', icon: <LayersIcon /> },
   { to: '/app/receitas', label: 'Receitas', icon: <IncomeIcon /> },
   { to: '/app/despesas', label: 'Despesas', icon: <ExpenseIcon /> },
   { to: '/app/investimentos', label: 'Investimentos', icon: <InvestmentIcon /> },
@@ -16,7 +19,7 @@ const navItems = [
 
 function pageTitle(pathname) {
   const match = [...navItems].reverse().find((item) => pathname.startsWith(item.to));
-  return match?.label ?? 'Visão geral';
+  return match?.label ?? 'Visão mensal';
 }
 
 function initials(name, email) {
@@ -41,6 +44,7 @@ export default function AppLayout() {
   }
 
   const displayName = profile?.full_name || user?.email;
+  const showMonthPicker = !['/app/perfil', '/app/consolidado', '/app/investimentos'].some((p) => location.pathname.startsWith(p));
 
   return (
     <div className="shell">
@@ -87,29 +91,30 @@ export default function AppLayout() {
 
       {menuOpen && <div className="shell__backdrop" onClick={() => setMenuOpen(false)} />}
 
-      <div className="shell__body">
-        <header className="shell__topbar">
-          <button
-            type="button"
-            className="shell__icon-btn shell__menu"
-            onClick={() => setMenuOpen(true)}
-            aria-label="Abrir menu"
-          >
-            <MenuIcon />
-          </button>
-          <h1 className="shell__title">{pageTitle(location.pathname)}</h1>
-          <div className="shell__user">
-            <span className="shell__user-name">{displayName}</span>
-            <span className="shell__avatar" aria-hidden="true">{initials(profile?.full_name, user?.email)}</span>
-          </div>
-        </header>
+      <FinanceProvider>
+        <div className="shell__body">
+          <header className="shell__topbar">
+            <button
+              type="button"
+              className="shell__icon-btn shell__menu"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Abrir menu"
+            >
+              <MenuIcon />
+            </button>
+            <h1 className="shell__title">{pageTitle(location.pathname)}</h1>
+            {showMonthPicker && <MonthPicker />}
+            <div className="shell__user">
+              <span className="shell__user-name">{displayName}</span>
+              <span className="shell__avatar" aria-hidden="true">{initials(profile?.full_name, user?.email)}</span>
+            </div>
+          </header>
 
-        <main className="shell__main">
-          <FinanceProvider>
+          <main className="shell__main">
             <Outlet />
-          </FinanceProvider>
-        </main>
-      </div>
+          </main>
+        </div>
+      </FinanceProvider>
     </div>
   );
 }

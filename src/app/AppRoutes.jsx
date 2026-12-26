@@ -8,6 +8,7 @@ import Login from './pages/Login';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import Dashboard from './pages/Dashboard';
+import Overall from './pages/Overall';
 import Income from './pages/Income';
 import Expenses from './pages/Expenses';
 import Investments from './pages/Investments';
@@ -33,6 +34,7 @@ export default function AppRoutes() {
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
             <Route index element={<Dashboard />} />
+            <Route path="consolidado" element={<Overall />} />
             <Route path="receitas" element={<Income />} />
             <Route path="despesas" element={<Expenses />} />
             <Route path="investimentos" element={<Investments />} />

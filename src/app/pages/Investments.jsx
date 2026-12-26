@@ -16,7 +16,7 @@ function InvestmentsContent() {
           icon={<InvestmentIcon />}
           label="Total investido"
           value={formatBRL(summary.totalInvestments)}
-          hint={`${investments.length} ${investments.length === 1 ? 'aplicação' : 'aplicações'} · saldo acumulado`}
+          hint={`${investments.length} ${investments.length === 1 ? 'aplicação' : 'aplicações'} · saldo atual`}
         />
       </div>
       <EntryTable

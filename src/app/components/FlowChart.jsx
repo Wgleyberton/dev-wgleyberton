@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { formatBRL, formatPercent } from '../finance/model';
 
 // Barras horizontais: Entradas x Saídas (saídas empilhadas por grupo)
-export default function FlowChart({ summary }) {
+export default function FlowChart({ summary, labels = ['Sobra mensal', 'Déficit mensal'] }) {
   const { totalIncome, totalEssential, totalNonEssential, totalExpenses, balance } = summary;
   const [hover, setHover] = useState(null);
   const max = Math.max(totalIncome, totalExpenses) || 1;
@@ -68,7 +68,7 @@ export default function FlowChart({ summary }) {
       })}
 
       <p className="flow__footer">
-        {balance >= 0 ? 'Sobra mensal' : 'Déficit mensal'}
+        {balance >= 0 ? labels[0] : labels[1]}
         <strong className={balance < 0 ? 'text-danger' : ''}>{formatBRL(Math.abs(balance))}</strong>
       </p>
     </div>

@@ -146,3 +146,37 @@ export function LogoMark() {
     </svg>
   );
 }
+
+export function ChevronLeftIcon() {
+  return (
+    <svg {...base}>
+      <path d="M15 6l-6 6 6 6" />
+    </svg>
+  );
+}
+
+export function ChevronRightIcon() {
+  return (
+    <svg {...base}>
+      <path d="M9 6l6 6-6 6" />
+    </svg>
+  );
+}
+
+export function CalendarIcon() {
+  return (
+    <svg {...base}>
+      <rect x="3" y="5" width="18" height="16" rx="3" />
+      <path d="M3 10h18M8 3v4M16 3v4" />
+    </svg>
+  );
+}
+
+export function LayersIcon() {
+  return (
+    <svg {...base}>
+      <path d="M12 3l9 5-9 5-9-5 9-5z" />
+      <path d="M3 13l9 5 9-5" />
+    </svg>
+  );
+}

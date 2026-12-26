@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { amountToInput, groupLabels, parseAmount } from '../finance/model';
 
 const amountLabels = {
-  income: 'Valor mensal',
-  expense: 'Valor médio mensal',
+  income: 'Valor no mês',
+  expense: 'Valor no mês',
   investment: 'Saldo atual',
 };
 

@@ -61,21 +61,39 @@ function toRows(items, kind, expenseGroup = null) {
   }));
 }
 
-export const templateRows = [
-  ...toRows(incomeTemplate, 'income'),
-  ...toRows(essentialTemplate, 'expense', 'essential'),
-  ...toRows(nonEssentialTemplate, 'expense', 'non_essential'),
-];
+export function templateRows(month) {
+  return [
+    ...toRows(incomeTemplate, 'income'),
+    ...toRows(essentialTemplate, 'expense', 'essential'),
+    ...toRows(nonEssentialTemplate, 'expense', 'non_essential'),
+  ].map((row) => ({ ...row, month }));
+}
 
 export const groupLabels = {
   essential: 'Essenciais',
   non_essential: 'Não essenciais',
 };
 
-// Reserva de emergência ideal = 6x o custo de vida básico (despesas essenciais)
+// Reserva de emergência ideal = 6x o salário de referência (valor fixo, definido pelo usuário)
 export const EMERGENCY_MONTHS = 6;
 
 const sum = (entries) => entries.reduce((acc, e) => acc + Number(e.amount), 0);
+
+// Converte uma linha da view finance_monthly_totals nos mesmos campos de computeSummary
+export function summarizeTotals(row) {
+  const totalIncome = Number(row.total_income);
+  const totalEssential = Number(row.total_essential);
+  const totalNonEssential = Number(row.total_non_essential);
+  const totalExpenses = totalEssential + totalNonEssential;
+  return {
+    month: row.month,
+    totalIncome,
+    totalEssential,
+    totalNonEssential,
+    totalExpenses,
+    balance: totalIncome - totalExpenses,
+  };
+}
 
 export function computeSummary(entries) {
   const income = entries.filter((e) => e.kind === 'income');
@@ -99,9 +117,72 @@ export function computeSummary(entries) {
     balance,
     // Sobra mensal + saldo acumulado em investimentos
     balanceWithInvestments: balance + totalInvestments,
-    emergencyReserve: totalEssential * EMERGENCY_MONTHS,
     committedRatio: totalIncome > 0 ? totalExpenses / totalIncome : null,
   };
+}
+
+// Visão consolidada: soma receitas e despesas de todos os meses do histórico.
+// Investimentos são uma entidade separada (sem mês): entram uma única vez, com o saldo atual.
+export function computeOverall(history, totalInvestments) {
+  const months = history.length;
+  const add = (key) => history.reduce((acc, h) => acc + h[key], 0);
+  const totalIncome = add('totalIncome');
+  const totalEssential = add('totalEssential');
+  const totalNonEssential = add('totalNonEssential');
+  const totalExpenses = totalEssential + totalNonEssential;
+  const balance = totalIncome - totalExpenses;
+
+  return {
+    months,
+    firstMonth: history[0]?.month ?? null,
+    lastMonth: history[months - 1]?.month ?? null,
+    totalIncome,
+    totalEssential,
+    totalNonEssential,
+    totalExpenses,
+    totalInvestments,
+    balance,
+    balanceWithInvestments: balance + totalInvestments,
+    avgBalance: months > 0 ? balance / months : 0,
+    committedRatio: totalIncome > 0 ? totalExpenses / totalIncome : null,
+  };
+}
+
+// ---------- Meses ----------
+// Um mês é representado pela string 'YYYY-MM-01' (mesmo formato da coluna month no banco).
+
+export function currentMonth() {
+  const d = new Date();
+  return toMonthKey(d.getFullYear(), d.getMonth());
+}
+
+function toMonthKey(year, monthIndex) {
+  const d = new Date(year, monthIndex, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+}
+
+export function addMonths(month, delta) {
+  const [y, m] = month.split('-').map(Number);
+  return toMonthKey(y, m - 1 + delta);
+}
+
+const monthLong = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' });
+const monthShort = new Intl.DateTimeFormat('pt-BR', { month: 'short' });
+
+function monthDate(month) {
+  const [y, m] = month.split('-').map(Number);
+  return new Date(y, m - 1, 1);
+}
+
+// "dezembro de 2026" -> "Dezembro de 2026"
+export function formatMonth(month) {
+  const s = monthLong.format(monthDate(month));
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+// "dez/26"
+export function formatMonthShort(month) {
+  return `${monthShort.format(monthDate(month)).replace('.', '')}/${month.slice(2, 4)}`;
 }
 
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });

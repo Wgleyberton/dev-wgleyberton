@@ -1,17 +1,19 @@
 import { Link } from 'react-router-dom';
 import { useFinance } from '../finance/FinanceContext';
-import { EMERGENCY_MONTHS, formatBRL, formatPercent } from '../finance/model';
+import { formatBRL, formatMonth, formatPercent } from '../finance/model';
 import FinanceGate from '../components/FinanceGate';
 import FlowChart from '../components/FlowChart';
 import IncomeDonut from '../components/IncomeDonut';
+import MonthlyHistory from '../components/MonthlyHistory';
+import ReserveTile from '../components/ReserveTile';
 import StatTile from '../components/StatTile';
 import TopExpenses from '../components/TopExpenses';
-import { ExpenseIcon, IncomeIcon, InvestmentIcon, LogoMark, ShieldIcon } from '../layout/icons';
+import { ExpenseIcon, IncomeIcon, InvestmentIcon, LogoMark } from '../layout/icons';
 
 function Overview() {
-  const { entries, summary } = useFinance();
+  const { month, entries, summary } = useFinance();
   const {
-    totalIncome, totalEssential, totalNonEssential, totalExpenses, balance, emergencyReserve,
+    totalIncome, totalEssential, totalNonEssential, totalExpenses, balance,
     totalInvestments, balanceWithInvestments,
   } = summary;
   const share = (v) => (totalIncome > 0 ? `${formatPercent(v / totalIncome)} da renda` : null);
@@ -27,8 +29,8 @@ function Overview() {
           <span className="hero__value">{formatBRL(balance)}</span>
           <p className="hero__text">
             {balance >= 0
-              ? 'Se sua planilha estiver correta, todo mês vai sobrar este valor.'
-              : 'Suas despesas estão maiores que suas receitas. Revise os gastos não essenciais.'}
+              ? `Se seus lançamentos estiverem corretos, este valor vai sobrar em ${formatMonth(month)}.`
+              : `Em ${formatMonth(month)}, suas despesas estão maiores que suas receitas. Revise os gastos não essenciais.`}
           </p>
           <div className="hero__actions">
             <Link to="/app/receitas" className="hero__action"><IncomeIcon />Receitas</Link>
@@ -75,19 +77,13 @@ function Overview() {
           value={formatBRL(totalNonEssential)}
           hint={share(totalNonEssential)}
         />
-        <StatTile
-          tone="neutral"
-          icon={<ShieldIcon />}
-          label="Reserva de emergência ideal"
-          value={formatBRL(emergencyReserve)}
-          hint={`${EMERGENCY_MONTHS}× o custo de vida básico`}
-        />
+        <ReserveTile />
       </div>
 
       <section className="card dashboard__flow">
         <div className="card__header">
           <h2 className="card__title">Entradas x Saídas</h2>
-          <span className="muted">Mensal</span>
+          <span className="muted">{formatMonth(month)}</span>
         </div>
         <FlowChart summary={summary} />
       </section>
@@ -110,6 +106,7 @@ function Overview() {
       <section className="card dashboard__summary">
         <div className="card__header">
           <h2 className="card__title">Resumo</h2>
+          <span className="muted">{formatMonth(month)}</span>
         </div>
         <table className="table table--summary">
           <tbody>
@@ -125,6 +122,14 @@ function Overview() {
             </tr>
           </tfoot>
         </table>
+      </section>
+
+      <section className="card dashboard__history">
+        <div className="card__header">
+          <h2 className="card__title">Evolução mês a mês</h2>
+          <span className="muted">Clique em um mês para ver os detalhes</span>
+        </div>
+        <MonthlyHistory />
       </section>
     </div>
   );
