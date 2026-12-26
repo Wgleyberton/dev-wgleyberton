@@ -1,19 +1,23 @@
 # Evita que o projeto Supabase (plano gratuito) seja pausado por inatividade (~7 dias).
-# Faz uma consulta real ao banco a cada 5 dias via API REST com a chave pública.
+# Chama a função keepalive_ping() via RPC, que faz uma escrita real no banco (insert + limpeza).
+# Uma leitura anônima retornando [] não foi suficiente: o projeto foi pausado mesmo com pings a cada 5 dias.
 name: Supabase keep-alive
 
 on:
   schedule:
-    # 12:00 UTC nos dias 1, 6, 11, 16, 21, 26 e 31 de cada mês (intervalo máximo de 5 dias)
-    - cron: '0 12 */5 * *'
+    # Diariamente às 12:00 UTC (o GitHub pode atrasar ou pular execuções agendadas)
+    - cron: '0 12 * * *'
   workflow_dispatch:
+
+permissions:
+  actions: write
 
 jobs:
   ping:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Consultar banco
+      - name: Escrever no banco
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
@@ -22,11 +26,24 @@ jobs:
             echo "::error::Secrets SUPABASE_URL e SUPABASE_ANON_KEY não configurados"
             exit 1
           fi
-          status=$(curl -s -o /dev/null -w '%{http_code}' --retry 3 --retry-delay 10 \
-            "$SUPABASE_URL/rest/v1/profiles?select=id&limit=1" \
-            -H "apikey: $SUPABASE_ANON_KEY")
+          body=$(mktemp)
+          status=$(curl -s -o "$body" -w '%{http_code}' --retry 3 --retry-delay 10 \
+            -X POST "$SUPABASE_URL/rest/v1/rpc/keepalive_ping" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}') || true
           echo "HTTP $status"
-          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
-            echo "::error::Ping falhou (HTTP $status). O projeto pode estar pausado."
+          cat "$body"; echo
+          if [ "$status" != "200" ]; then
+            echo "::error::Ping falhou (HTTP $status). O projeto pode estar pausado — restaure-o no painel do Supabase."
             exit 1
           fi
+
+      # O GitHub desativa workflows agendados após 60 dias sem atividade no repositório.
+      # Reativar o workflow via API reinicia essa contagem sem precisar de commits.
+      - name: Manter o agendamento ativo
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/supabase-keepalive.yml/enable"
